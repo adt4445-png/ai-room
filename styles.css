@@ -1,5 +1,5 @@
 /* ─────────────────────────────────────────────────────────────
-   우리 AI 단톡방 · 화이트 & 샴페인 골드
+   에이전트톡 · 화이트 & 샴페인 골드
    순백 바탕 위에 실제로 빛나는 메탈릭 금빛.
    ───────────────────────────────────────────────────────────── */
 * { margin:0; padding:0; box-sizing:border-box; -webkit-font-smoothing:antialiased; -webkit-tap-highlight-color:transparent; }
@@ -41,14 +41,17 @@ body {
   color:var(--ink);
   display:flex;
   justify-content:center;
+  min-height:100vh;
   min-height:100dvh;
   overscroll-behavior:none;
+  -webkit-text-size-adjust:100%;
 }
 
 .app {
   position:relative;
   width:100%;
   max-width:430px;
+  height:100vh;
   height:100dvh;
   display:flex;
   flex-direction:column;
@@ -392,7 +395,7 @@ footer {
 }
 .overlay.open { opacity:1; pointer-events:auto; }
 .sheet {
-  width:100%; max-width:430px; max-height:90dvh; overflow-y:auto;
+  width:100%; max-width:430px; max-height:90vh; max-height:90dvh; overflow-y:auto;
   background:#fff; border-radius:22px 22px 0 0;
   padding:8px 16px calc(18px + env(safe-area-inset-bottom));
   box-shadow:0 -10px 40px rgba(90,66,20,.22);
