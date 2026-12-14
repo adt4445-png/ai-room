@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>에이전트톡</title>
+<meta name="description" content="빠른이·지식이·비평가 세 AI와 함께하는 단톡방. 회의 모드로 토론과 결론까지.">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="에이전트톡">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="top">
+      <div class="logo">✦</div>
+      <div class="titles">
+        <h1>에이전트톡</h1>
+        <div class="sub">
+          <i class="live" id="liveDot"></i>
+          <span class="txt" id="subTxt">AI 3명 참석 · Groq + OpenRouter</span>
+        </div>
+      </div>
+      <div class="headbtns">
+        <button class="gear" id="btnKeys" type="button"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9.5M18.5 7H20M4 17h1.5M10.5 17H20"/><circle cx="16" cy="7" r="2.4"/><circle cx="8" cy="17" r="2.4"/></svg>API 키<span class="dot" id="keyDot" hidden></span></button>
+      </div>
+    </div>
+    <div class="members" id="roster"></div>
+  </header>
+
+  <div class="meetbar">
+    <span class="ic">🏛️</span>
+    <div class="tx" id="meetTx"><b>AI 회의 모드</b> — 주제 주면 셋이 토론·요약</div>
+    <button class="go" id="btnMeeting" type="button">회의 시작</button>
+  </div>
+
+  <main id="log" aria-live="polite"></main>
+
+  <footer>
+    <div class="flabel"><span>누가 답할지</span><span>탭해서 켜고 끄기</span></div>
+    <div class="toggles" id="toggles"></div>
+    <form class="inputbar" id="composer" autocomplete="off">
+      <input id="inputText" type="text" placeholder="메시지 보내기 · 한 마디면 셋이 답해요"
+             enterkeyhint="send" maxlength="600" aria-label="메시지">
+      <button class="send" id="btnSend" type="submit" aria-label="보내기">↑</button>
+    </form>
+  </footer>
+</div>
+
+<!-- ══ API 키 ══ -->
+<div class="overlay" id="ovKeys" role="dialog" aria-modal="true" aria-label="API 키 설정">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sh-head">
+      <div class="sh-title">API 키</div>
+      <button class="sh-x" type="button" data-close="ovKeys" aria-label="닫기">✕</button>
+    </div>
+    <div class="sh-sub">무료 키를 넣으면 진짜 AI 셋이 답해요. 키는 <b>이 브라우저에만</b> 저장되고 어디로도 보내지 않아요.</div>
+
+    <div class="field">
+      <div class="lbl">
+        <span>Groq</span>
+        <span class="status no" id="stGroq">미입력</span>
+        <span class="hint"><a href="https://console.groq.com/keys" target="_blank" rel="noopener">키 발급 ↗</a></span>
+      </div>
+      <div class="keyrow">
+        <input id="inGroq" type="password" inputmode="text" spellcheck="false" autocomplete="off"
+               placeholder="gsk_..." aria-label="Groq API 키">
+        <button class="iconbtn" type="button" data-eye="inGroq" aria-label="키 보기">👁</button>
+      </div>
+      <div class="testline" id="testGroq"></div>
+    </div>
+
+    <div class="field">
+      <div class="lbl">
+        <span>OpenRouter</span>
+        <span class="status no" id="stOr">미입력</span>
+        <span class="hint"><a href="https://openrouter.ai/keys" target="_blank" rel="noopener">키 발급 ↗</a></span>
+      </div>
+      <div class="keyrow">
+        <input id="inOr" type="password" inputmode="text" spellcheck="false" autocomplete="off"
+               placeholder="sk-or-..." aria-label="OpenRouter API 키">
+        <button class="iconbtn" type="button" data-eye="inOr" aria-label="키 보기">👁</button>
+      </div>
+      <div class="testline" id="testOr"></div>
+    </div>
+
+    <div class="note">
+      <b>스마트 폴백</b> — 키가 하나만 있어도 괜찮아요. Groq 키만 있으면 Groq 안의 여러 모델로 셋이 역할을 나눠 답하고,
+      OpenRouter 키만 있으면 OpenRouter 무료 모델로 답해요. 키가 없으면 <b>체험 데모</b>로 계속 둘러볼 수 있어요.
+    </div>
+
+    <div class="btnrow">
+      <button class="btn" id="btnSaveKeys" type="button">저장하고 확인</button>
+      <button class="btn ghost danger" id="btnClearKeys" type="button">키 삭제</button>
+    </div>
+
+    <div id="installWrap" hidden>
+      <div class="divider"></div>
+      <button class="btn ghost" id="btnInstall" type="button" style="width:100%;flex:none">⤓ 홈 화면에 앱으로 설치</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 멤버 ══ -->
+<div class="overlay" id="ovMembers" role="dialog" aria-modal="true" aria-label="멤버 관리">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sh-head">
+      <div class="sh-title">멤버</div>
+      <button class="sh-x" type="button" data-close="ovMembers" aria-label="닫기">✕</button>
+    </div>
+    <div class="sh-sub">이름·이모지·역할을 정하면 그 성격대로 답해요. 엔진은 자동으로 두면 키에 맞춰 알아서 배정돼요.</div>
+
+    <div class="mlist" id="mlist"></div>
+
+    <div class="divider"></div>
+    <div class="sh-sub" style="margin-top:8px;color:#8a6a1e;font-weight:700;font-size:10.5px">새 멤버</div>
+
+    <div class="field" style="margin-top:8px">
+      <div class="lbl"><span>이모지</span><span class="hint">눌러서 선택</span></div>
+      <div class="emojis" id="emojiPick"></div>
+    </div>
+
+    <div class="field">
+      <div class="lbl"><span>이름</span></div>
+      <input id="inName" type="text" maxlength="10" placeholder="예: 계산기" aria-label="새 멤버 이름">
+    </div>
+
+    <div class="field">
+      <div class="lbl"><span>역할</span><span class="hint">한 줄</span></div>
+      <input id="inRole" type="text" maxlength="24" placeholder="예: 숫자·비용 계산" aria-label="새 멤버 역할">
+    </div>
+
+    <div class="field">
+      <div class="lbl"><span>성격·말투</span><span class="hint">비우면 역할대로</span></div>
+      <textarea id="inPrompt" maxlength="300" placeholder="예: 항상 원화로 계산해서 총액을 먼저 말한다. 반말 대신 짧은 해요체." aria-label="새 멤버 성격"></textarea>
+    </div>
+
+    <div class="field">
+      <div class="lbl"><span>엔진</span></div>
+      <div class="seg" id="segEngine" role="group" aria-label="엔진">
+        <button type="button" class="on" data-eng="auto">자동</button>
+        <button type="button" data-eng="groq">Groq</button>
+        <button type="button" data-eng="openrouter">OpenRouter</button>
+      </div>
+    </div>
+
+    <div class="btnrow">
+      <button class="btn" id="btnAddMember" type="button">＋ 멤버 추가</button>
+    </div>
+
+    <div class="divider"></div>
+    <div class="btnrow" style="margin-top:10px">
+      <button class="btn ghost" id="btnResetChat" type="button">대화 내역 초기화</button>
+      <button class="btn ghost" id="btnDefaultMembers" type="button">기본 3명으로</button>
+    </div>
+    <div class="note">대화 초기화를 누르면 이 방의 대화가 모두 지워져요. 멤버 설정은 그대로 남아요.</div>
+  </div>
+</div>
+
+<!-- ══ 회의 주제 ══ -->
+<div class="overlay" id="ovTopic" role="dialog" aria-modal="true" aria-label="회의 주제">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sh-head">
+      <div class="sh-title">🏛️ AI 회의</div>
+      <button class="sh-x" type="button" data-close="ovTopic" aria-label="닫기">✕</button>
+    </div>
+    <div class="sh-sub">주제를 주면 <b>1라운드(첫 의견) → 2라운드(서로 반박·보완) → 최종 결론</b> 순서로 셋이 실제로 토론해요.</div>
+
+    <div class="field">
+      <div class="lbl"><span>회의 주제</span><span class="hint" id="topicCount">0 / 160</span></div>
+      <textarea id="inTopic" maxlength="160" placeholder="예: 12월 가족 여행지, 강원도로 갈까 제주로 갈까? 예산 60만원" aria-label="회의 주제"></textarea>
+    </div>
+
+    <div class="chips" id="topicChips">
+      <button type="button">중고 임팩 12만원 살까?</button>
+      <button type="button">주말 가족 여행지 추천</button>
+      <button type="button">월급 30만원 저축·투자</button>
+      <button type="button">야근 잦은데 체력 관리</button>
+    </div>
+
+    <div class="btnrow">
+      <button class="btn" id="btnStartMeeting" type="button">회의 시작</button>
+    </div>
+    <div class="note" id="meetNote">키가 없으면 체험 데모로 <b>같은 3단계 회의</b>가 그대로 재생돼요.</div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
